@@ -1,58 +1,52 @@
-// จำลองฐานข้อมูล
+// ใช้สำหรับจำลองฐานข้อมูลชั่วคราว
 let books = [
-  { id: 1, title: 'Book 1', author: 'Author 1' },
-  { id: 2, title: 'Book 2', author: 'Author 2' }
+    { id: 1, title: 'Book 1', author: 'Author 1' },
+    { id: 2, title: 'Book 2', author: 'Author 2' }
 ];
-let currentId = 2;
+let nextId = 3;
 
-// Read: ดึงข้อมูลหนังสือทั้งหมด
+// GET /api/books - ดึงข้อมูลหนังสือทั้งหมด
 exports.getAllBooks = (req, res) => {
-  res.status(200).json(books);
+    res.json(books);
 };
 
-// Read: ดึงข้อมูลหนังสือรายเล่ม
-exports.getBookById = (req, res) => {
-  const book = books.find(b => b.id === parseInt(req.params.id));
-  if (!book) {
-    return res.status(404).json({ message: 'Book not found' });
-  }
-  res.status(200).json(book);
-};
-
-// Create: สร้างหนังสือใหม่
+// POST /api/books - สร้างหนังสือใหม่
 exports.createBook = (req, res) => {
-  const { title, author } = req.body;
-  if (!title || !author) {
-    return res.status(400).json({ message: 'Title and author are required' });
-  }
-  currentId += 1;
-  const newBook = {
-    id: currentId,
-    title,
-    author
-  };
-  books.push(newBook);
-  res.status(201).json(newBook);
+    const { title, author } = req.body;
+    if (!title || !author) {
+        return res.status(400).json({ message: 'Title and author are required' });
+    }
+    const newBook = { id: nextId++, title, author };
+    books.push(newBook);
+    res.status(201).json(newBook);
 };
 
-// Update: ปรับปรุงข้อมูลหนังสือ
+// PUT /api/books/:id - อัปเดตข้อมูลหนังสือ
 exports.updateBook = (req, res) => {
-  const book = books.find(b => b.id === parseInt(req.params.id));
-  if (!book) {
-    return res.status(404).json({ message: 'Book not found' });
-  }
-  const { title, author } = req.body;
-  book.title = title || book.title;
-  book.author = author || book.author;
-  res.status(200).json(book);
+    const id = parseInt(req.params.id);
+    const { title, author } = req.body;
+    const bookIndex = books.findIndex(b => b.id === id);
+
+    if (bookIndex === -1) {
+        return res.status(404).json({ message: 'Book not found' });
+    }
+    if (!title || !author) {
+        return res.status(400).json({ message: 'Title and author are required' });
+    }
+
+    books[bookIndex] = { id, title, author };
+    res.json(books[bookIndex]);
 };
 
-// Delete: ลบข้อมูลหนังสือ
+// DELETE /api/books/:id - ลบหนังสือ
 exports.deleteBook = (req, res) => {
-  const bookIndex = books.findIndex(b => b.id === parseInt(req.params.id));
-  if (bookIndex === -1) {
-    return res.status(404).json({ message: 'Book not found' });
-  }
-  books.splice(bookIndex, 1);
-  res.status(204).send(); // 204 No Content
+    const id = parseInt(req.params.id);
+    const initialLength = books.length;
+    books = books.filter(b => b.id !== id);
+
+    if (books.length === initialLength) {
+        return res.status(404).json({ message: 'Book not found' });
+    }
+    
+    res.status(204).send(); // 204 No Content คือสำเร็จแต่ไม่มีข้อมูลส่งกลับ
 };
